@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { BrainCircuit, Star, X, Send, MessageSquare } from 'lucide-react';
 import { addDoc, collection } from 'firebase/firestore';
-import { db } from '../firebase';
+import { auth, db } from '../firebase';
 import emailjs from '@emailjs/browser';
 import { useNavigate } from 'react-router-dom';
 
@@ -72,7 +72,7 @@ export default function Feedback({ onClose }: { onClose: () => void }) {
         ...ratings,
         experienceText: experienceText.trim(),
         timestamp: new Date().toISOString(),
-        userEmail: sessionStorage.getItem('userEmail') || undefined
+        userEmail: auth.currentUser?.email || undefined
       };
 
       // Save to Firestore

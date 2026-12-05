@@ -38,12 +38,6 @@ export default function InterviewSystemCheck() {
     // Check browser first
     checkBrowser();
 
-    // Store Gemini API key from environment
-    const apiKey = import.meta.env.VITE_GEMINI_API_KEY;
-    if (apiKey) {
-      sessionStorage.setItem('geminiApiKey', apiKey);
-    }
-
     // Parallel device checks for faster loading
     const checkDevices = async () => {
       try {

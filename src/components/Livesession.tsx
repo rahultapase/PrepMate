@@ -3,19 +3,16 @@ import {
   BrainCircuit, Square,
   Video, Clock, AlertCircle, StopCircle, Sparkles, Bot
 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
 import Lottie from "lottie-react";
 import childboyAnimation from "../assets/childboy.json";
 import { addDoc, collection, query, where, getDocs } from "firebase/firestore";
-import { db } from "../firebase";
+import { auth, db } from "../firebase";
 import { useAuth } from '../hooks/useAuth';
 import Feedback from './Feedback';
 import { API_ENDPOINTS } from '../config/api';
 
 export default function Livesession() {
-  const navigate = useNavigate();
   const { user } = useAuth();
-  const [apiKey, setApiKey] = useState<string | null>(null);
   // Fetch interview type from sessionStorage (set in previous form)
   const [interviewType, setInterviewType] = useState('');
   const [timerStarted, setTimerStarted] = useState(false);
@@ -182,7 +179,7 @@ export default function Livesession() {
       );
       setShowRatingModal(true);
       // Save to Firestore
-      const userEmail = sessionStorage.getItem('userEmail') || user?.email || null;
+      const userEmail = user?.email ?? null;
       const userInputs = (() => {
         try {
           const formData = sessionStorage.getItem('interviewForm');
@@ -231,22 +228,6 @@ export default function Livesession() {
       } catch (e: any) { }
     }
   }, []);
-
-  // On mount, check for Gemini API key from environment or sessionStorage
-  useEffect(() => {
-    const envKey = import.meta.env.VITE_GEMINI_API_KEY;
-    const sessionKey = sessionStorage.getItem('geminiApiKey');
-
-    const key = envKey || sessionKey;
-
-    if (!key) {
-      navigate('/system-check', { replace: true });
-    } else {
-      setApiKey(key);
-      // Store in session for consistency
-      sessionStorage.setItem('geminiApiKey', key);
-    }
-  }, [navigate]);
 
   // On mount, restore timeLeft from sessionStorage if available
   useEffect(() => {
@@ -336,15 +317,18 @@ export default function Livesession() {
     };
   }, [videoStream]);
 
-  // On mount, check for Gemini API key in sessionStorage
-  useEffect(() => {
-    const key = sessionStorage.getItem('geminiApiKey');
-    if (!key) {
-      navigate('/system-check', { replace: true });
-    } else {
-      setApiKey(key);
+  // Build request headers for /api/gemini with the signed-in user's Firebase ID token
+  async function getGeminiHeaders(): Promise<Record<string, string>> {
+    const currentUser = auth.currentUser;
+    if (!currentUser) {
+      throw new Error('You are not signed in. Please sign in again to continue.');
     }
-  }, [navigate]);
+    const token = await currentUser.getIdToken();
+    return {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`
+    };
+  }
 
   // Helper to build the Gemini prompt
   interface InterviewUserData {
@@ -394,7 +378,7 @@ Important Instructions:
   // Function to get user's completed interview sessions count
   async function getCompletedSessionsCount(interviewType: string): Promise<number> {
     try {
-      const userEmail = sessionStorage.getItem('userEmail') || '';
+      const userEmail = user?.email || '';
       if (!userEmail) return 0;
 
       const q = query(
@@ -461,18 +445,12 @@ Important Instructions:
     console.log(`Completed ${sessionCount} sessions for ${userData.interviewType} interviews`);
 
     const prompt = buildGeminiPrompt({ ...userData, sessionCount });
-    const userApiKey = sessionStorage.getItem('geminiApiKey');
-    if (!userApiKey) {
-      throw new Error('API key not found. Please configure your API key first.');
-    }
-
     const res = await fetch(API_ENDPOINTS.GEMINI, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: await getGeminiHeaders(),
       body: JSON.stringify({
         prompt: prompt,
-        model: 'gemini-2.5-flash',
-        userApiKey: userApiKey
+        model: 'gemini-2.5-flash'
       })
     });
     if (!res.ok) {
@@ -505,7 +483,7 @@ Important Instructions:
 
   // On mount, if no questions, call Gemini API to generate them
   useEffect(() => {
-    if (!apiKey) return;
+    if (!user) return;
     if (questions.length > 0) return;
     // Gather user data from sessionStorage/interviewForm
     const formRaw = sessionStorage.getItem('interviewForm');
@@ -533,7 +511,7 @@ Important Instructions:
       .then(qs => setQuestions(qs))
       .catch(err => setQuestionError(err.message))
       .finally(() => setLoadingQuestions(false));
-  }, [apiKey, questions.length]);
+  }, [user, questions.length]);
 
   // TTS: Speech-to-Text logic
   const [transcript, setTranscript] = useState('');
@@ -647,18 +625,12 @@ Important Instructions:
     console.log(`Completed ${sessionCount} sessions for ${userData.interviewType} interviews (continuation)`);
 
     const prompt = buildContinuationPrompt({ ...userData, sessionCount });
-    const userApiKey = sessionStorage.getItem('geminiApiKey');
-    if (!userApiKey) {
-      throw new Error('API key not found. Please configure your API key first.');
-    }
-
     const res = await fetch(API_ENDPOINTS.GEMINI, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: await getGeminiHeaders(),
       body: JSON.stringify({
         prompt: prompt,
-        model: 'gemini-2.5-flash',
-        userApiKey: userApiKey
+        model: 'gemini-2.5-flash'
       })
     });
     if (!res.ok) {
@@ -688,7 +660,7 @@ Important Instructions:
     setLoadingQuestions(true);
     setQuestionError('');
     const formRaw = sessionStorage.getItem('interviewForm');
-    if (!formRaw || !apiKey) return;
+    if (!formRaw) return;
     let form;
     try { form = JSON.parse(formRaw); } catch (e: any) { setLoadingQuestions(false); return; }
 
@@ -833,18 +805,12 @@ Note: Only include questions that were actually answered by the user. Do not inc
 IMPORTANT: Return ONLY the JSON object above. Do NOT add any extra text, explanation, markdown, or formatting. Do NOT use triple backticks. Do NOT add any text before or after the JSON. The response must be a valid JSON object only.`;
     }
 
-    const userApiKey = sessionStorage.getItem('geminiApiKey');
-    if (!userApiKey) {
-      throw new Error('API key not found. Please configure your API key first.');
-    }
-
     const res = await fetch(API_ENDPOINTS.GEMINI, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: await getGeminiHeaders(),
       body: JSON.stringify({
         prompt: prompt,
-        model: 'gemini-2.5-flash',
-        userApiKey: userApiKey
+        model: 'gemini-2.5-flash'
       })
     });
     if (!res.ok) {

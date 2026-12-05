@@ -5,13 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "npx vite",
-    "dev:full": "concurrently \"node server.js\" \"npm run dev\"",
     "dev:serverless": "vercel dev",
     "build": "vite build",
     "build:prod": "npm ci --only=production && npm run build",
     "lint": "eslint . --ext .js,.jsx,.ts,.tsx",
     "preview": "npx vite preview",
-    "start": "node server.js",
     "deploy": "vercel --prod"
   },
   "dependencies": {
@@ -22,6 +20,7 @@
     "express": "^5.1.0",
     "express-rate-limit": "^7.5.1",
     "firebase": "^11.10.0",
+    "firebase-admin": "^14.5.1",
     "framer-motion": "^12.23.0",
     "html2canvas": "^1.4.1",
     "jspdf": "^3.0.1",

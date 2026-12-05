@@ -1,11 +1,7 @@
-// API configuration for different environments
-const isDevelopment = import.meta.env.DEV;
-
-// For Vercel serverless functions, use relative paths
-// Vercel automatically handles routing /api/* to serverless functions
-export const API_BASE_URL = isDevelopment 
-  ? 'http://localhost:3001' 
-  : ''; // Empty string for production - use relative paths
+// API configuration
+// The /api/* serverless functions are served from the same origin as the app,
+// both on Vercel and locally with `vercel dev` (npm run dev:serverless)
+export const API_BASE_URL = '';
 
 export const API_ENDPOINTS = {
   GEMINI: `${API_BASE_URL}/api/gemini`,

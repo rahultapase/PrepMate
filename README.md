@@ -62,7 +62,7 @@ Follow these steps to set up PrepMate locally on your machine.
 
 Before you begin, ensure you have the following installed:
 
-- **Node.js** (v16 or higher) - [Download](https://nodejs.org/)
+- **Node.js** (v22 or higher) - [Download](https://nodejs.org/)
 - **npm** or **yarn** - Package manager (comes with Node.js)
 - **Git** - Version control system
 - **Firebase Account** - [Sign up](https://firebase.google.com/)
@@ -106,7 +106,7 @@ Before you begin, ensure you have the following installed:
 
 4. **Configure environment variables**
    
-   Create a `.env` file in the project root:
+   Copy `.env.example` to `.env` in the project root and fill in your values:
    ```bash
    # Firebase Configuration
    VITE_FIREBASE_API_KEY=your_api_key_here
@@ -116,14 +116,17 @@ Before you begin, ensure you have the following installed:
    VITE_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
    VITE_FIREBASE_APP_ID=your_app_id
 
-   # Gemini AI Configuration
-   VITE_GEMINI_API_KEY=your_gemini_api_key_here
+   # Gemini AI Configuration (server-only, no VITE_ prefix)
+   GEMINI_API_KEY=your_gemini_api_key_here
    ```
+
+   > **Note:** Vite embeds every `VITE_*` variable in the public JavaScript bundle, so anyone visiting the site can read them. Only put values there that are meant to be public, such as the Firebase web config. `GEMINI_API_KEY` has no `VITE_` prefix on purpose: it is read only by the serverless function `api/gemini.js` and never sent to the browser. Never add a `VITE_` prefix to a secret.
 
 5. **Start the development server**
    ```bash
-   npm run dev:full
+   npm run dev:serverless
    ```
+   This runs `vercel dev`, which serves the frontend and the `api/` functions together. It needs the [Vercel CLI](https://vercel.com/docs/cli) and a linked project (`vercel link`). `npm run dev` starts only the frontend, so features that call `/api/gemini` won't work with it.
 
 6. **Open your browser**
    
@@ -165,8 +168,10 @@ VITE_FIREBASE_PROJECT_ID=your_project_id
 VITE_FIREBASE_STORAGE_BUCKET=your_project_id.appspot.com
 VITE_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
 VITE_FIREBASE_APP_ID=your_app_id
-VITE_GEMINI_API_KEY=your_gemini_api_key_here
+GEMINI_API_KEY=your_gemini_api_key_here
 ```
+
+`GEMINI_API_KEY` is used only by the `/api/gemini` serverless function. Do not add a `VITE_` prefix to it.
 
 3. Select environments: **Production**, **Preview**, and **Development**
 
@@ -248,7 +253,6 @@ PrepMate/
 │   │   └── scrollbar.css
 │   ├── utils/               # Utility functions
 │   │   ├── emailTemplates.ts
-│   │   ├── security.ts
 │   │   ├── validation.ts
 │   │   └── ...
 │   ├── App.tsx              # Main application component

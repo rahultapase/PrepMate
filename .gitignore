@@ -17,12 +17,16 @@ dist-ssr
 !.vscode/extensions.json
 .idea
 .DS_Store
+.agents
 *.suo
 *.ntvs*
 *.njsproj
 *.sln
 *.sw?
 PROJECT_DETAILS.md
+WORKFLOW.md
+SEO.md
+
 
 # Environment variables
 .env

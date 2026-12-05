@@ -244,124 +244,19 @@ export default function Dashboard() {
       console.log('Fetching interview history for:', { email, userId: user.uid });
       setLoadingHistory(true);
       try {
-        // First try the new server-side filtering approach
-        try {
-          // Query for documents where user field matches current user email
-          const userQuery = query(
-            collection(db, 'interviewFeedbacks'),
-            where('user', '==', email),
-            orderBy('timestamp', 'desc')
-          );
-          
-          const userSnapshot = await getDocs(userQuery);
-          console.log('User query results:', userSnapshot.docs.length);
-          
-          // For now, let's use the simpler approach and filter on client side
-          // since the nested field query might not work as expected
-          const allQuery = query(
-            collection(db, 'interviewFeedbacks'),
-            orderBy('timestamp', 'desc')
-          );
-          
-          const allSnapshot = await getDocs(allQuery);
-          const allData = allSnapshot.docs.map(doc => ({ 
-            id: doc.id, 
-            ...doc.data() 
-          })) as InterviewHistoryItem[];
-          
-          console.log('Current user email:', email);
-          console.log('Total feedbacks found:', allData.length);
-          
-          // Debug: Log each document to see the structure
-          allData.forEach((item, index) => {
-            console.log(`Document ${index + 1}:`, {
-              id: item.id,
-              user: item.user,
-              userInputsEmail: item.userInputs?.email,
-              timestamp: item.timestamp
-            });
-          });
-          
-          // Filter data to only show current user's feedback
-          const filteredData = allData.filter(item => {
-            const userMatch = item.user === email;
-            const userInputsMatch = item.userInputs?.email === email;
-            const sessionUserEmail = sessionStorage.getItem('userEmail');
-            const sessionMatch = item.user === sessionUserEmail;
-            
-            const isMatch = userMatch || userInputsMatch || sessionMatch;
-            console.log(`Filtering item ${item.id}:`, {
-              user: item.user,
-              userInputsEmail: item.userInputs?.email,
-              sessionEmail: sessionUserEmail,
-              currentEmail: email,
-              userMatch,
-              userInputsMatch,
-              sessionMatch,
-              isMatch
-            });
-            
-            return isMatch;
-          });
-          
-          console.log('Filtered feedbacks for user:', filteredData.length);
-          setInterviewHistory(filteredData);
-          setCurrentPage(0);
-          
-        } catch (queryError) {
-          console.error('Server-side query failed, falling back to client-side filtering:', queryError);
-          
-          // Fallback to the old method
-          const q = query(
-            collection(db, 'interviewFeedbacks'),
-            orderBy('timestamp', 'desc')
-          );
-          const querySnapshot = await getDocs(q);
-          const allData = querySnapshot.docs.map(doc => ({ 
-            id: doc.id, 
-            ...doc.data() 
-          })) as InterviewHistoryItem[];
-          
-          console.log('Fallback - Current user email:', email);
-          console.log('Fallback - Total feedbacks found:', allData.length);
-          
-          // Debug: Log each document to see the structure
-          allData.forEach((item, index) => {
-            console.log(`Fallback Document ${index + 1}:`, {
-              id: item.id,
-              user: item.user,
-              userInputsEmail: item.userInputs?.email,
-              timestamp: item.timestamp
-            });
-          });
-          
-          // Filter data to only show current user's feedback
-          const filteredData = allData.filter(item => {
-            const userMatch = item.user === email;
-            const userInputsMatch = item.userInputs?.email === email;
-            const sessionUserEmail = sessionStorage.getItem('userEmail');
-            const sessionMatch = item.user === sessionUserEmail;
-            
-            const isMatch = userMatch || userInputsMatch || sessionMatch;
-            console.log(`Fallback Filtering item ${item.id}:`, {
-              user: item.user,
-              userInputsEmail: item.userInputs?.email,
-              sessionEmail: sessionUserEmail,
-              currentEmail: email,
-              userMatch,
-              userInputsMatch,
-              sessionMatch,
-              isMatch
-            });
-            
-            return isMatch;
-          });
-          
-          console.log('Fallback - Filtered feedbacks for user:', filteredData.length);
-          setInterviewHistory(filteredData);
-          setCurrentPage(0);
-        }
-        
+        // Only the signed-in user's records (matches firestore.rules owner check)
+        const userQuery = query(
+          collection(db, 'interviewFeedbacks'),
+          where('user', '==', email),
+          orderBy('timestamp', 'desc')
+        );
+        const userSnapshot = await getDocs(userQuery);
+        const data = userSnapshot.docs.map(doc => ({
+          id: doc.id,
+          ...doc.data()
+        })) as InterviewHistoryItem[];
+        setInterviewHistory(data);
+        setCurrentPage(0);
       } catch (err) {
         console.error('Failed to fetch interview history:', err);
       } finally {

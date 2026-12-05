@@ -1,5 +1,6 @@
 {
   "projects": {
+    "default": "prepmate-ae754",
     "Selfint": "prepwise-app-b543a"
   },
   "targets": {},
